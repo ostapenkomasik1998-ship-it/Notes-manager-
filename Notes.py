@@ -1,4 +1,4 @@
-"""Менеджер нотаток: частина 1 (додавання та перегляд)."""
+"""Менеджер нотаток: додавання, перегляд, пошук, редагування, видалення."""
 import json
 import logging
 from datetime import datetime
@@ -61,17 +61,67 @@ def show_notes(notes):
             print("Теги:", ", ".join(n["tags"]))
 
 
+def find_by_id(notes):
+    """Запитує номер і повертає нотатку або None."""
+    raw = input("Номер нотатки: ").strip()
+    for n in notes:
+        if str(n["id"]) == raw:
+            return n
+    print("Нотатку не знайдено.")
+    return None
+
+
+def search_notes(notes):
+    """Шукає за назвою, текстом, категорією або тегом."""
+    query = input("Що шукати: ").strip().lower()
+    found = [n for n in notes
+             if query in " ".join([n["title"], n["text"], n["category"], *n["tags"]]).lower()]
+    show_notes(found) if found else print("Нічого не знайдено.")
+
+
+def edit_note(notes):
+    """Змінює поля нотатки; порожнє введення залишає старе значення."""
+    note = find_by_id(notes)
+    if note is None:
+        return
+    for key, label in (("title", "Назва"), ("text", "Текст"), ("category", "Категорія")):
+        note[key] = input(f"{label} [{note[key]}]: ").strip() or note[key]
+    tags = input(f"Теги [{', '.join(note['tags'])}]: ").strip()
+    if tags:
+        note["tags"] = [t.strip() for t in tags.split(",") if t.strip()]
+    save_notes(notes)
+    logging.info("Змінено нотатку %s", note["id"])
+    print("Зміни збережено.")
+
+
+def delete_note(notes):
+    """Видаляє нотатку після підтвердження."""
+    note = find_by_id(notes)
+    if note is None or input("Видалити? (так/ні): ").strip().lower() != "так":
+        return
+    notes.remove(note)
+    save_notes(notes)
+    logging.info("Видалено нотатку %s", note["id"])
+    print("Нотатку видалено.")
+
+
 def main():
     """Головне меню програми."""
     notes = load_notes()
     logging.info("Програму запущено")
     while True:
-        print("\n1. Додати нотатку\n2. Показати всі\n0. Вихід")
+        print("\n1. Додати нотатку\n2. Показати всі\n3. Пошук\n4. Редагувати\n5. Видалити\n0. Вихід")
         choice = input("Ваш вибір: ").strip()
         if choice == "1":
             add_note(notes)
         elif choice == "2":
             show_notes(notes)
+        elif choice == "3":
+            search_notes(notes)
+        elif choice == "4":
+            edit_note(notes)
+        elif choice == "5":
+            delete_note(notes)
         elif choice == "0":
             logging.info("Програму завершено")
             break
